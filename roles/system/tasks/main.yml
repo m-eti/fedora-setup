@@ -7,6 +7,10 @@
   ansible.builtin.import_tasks: power.yml
   tags: [power, battery]
 
+- name: Configure battery charge threshold service
+  ansible.builtin.import_tasks: battery_threshold.yml
+  tags: [battery-threshold, power, battery]
+
 - name: Configure ACPI wakeup inhibitor
   ansible.builtin.import_tasks: wakeups.yml
   tags: [wakeups, power, battery]

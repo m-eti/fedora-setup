@@ -1,0 +1,44 @@
+---
+- name: Install battery-threshold.service unit
+  ansible.builtin.copy:
+    src: battery-threshold.service
+    dest: /etc/systemd/system/battery-threshold.service
+    mode: "0644"
+  when: mode == 'apply'
+  notify: Reload systemd daemon
+
+- name: Enable and start battery-threshold.service
+  ansible.builtin.systemd:
+    name: battery-threshold.service
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: mode == 'apply'
+
+- name: Disable and stop battery-threshold.service on revert
+  ansible.builtin.systemd:
+    name: battery-threshold.service
+    enabled: false
+    state: stopped
+  when: mode == 'revert'
+  failed_when: false
+
+- name: Remove battery-threshold.service on revert
+  ansible.builtin.file:
+    path: /etc/systemd/system/battery-threshold.service
+    state: absent
+  when: mode == 'revert'
+  notify: Reload systemd daemon
+
+- name: Check if battery charge threshold sysfs path exists
+  ansible.builtin.stat:
+    path: /sys/class/power_supply/BAT0/charge_control_end_threshold
+  register: battery_threshold_sysfs
+  when: mode == 'revert'
+
+- name: Reset battery charge threshold to 100 on revert
+  ansible.builtin.shell: echo 100 > /sys/class/power_supply/BAT0/charge_control_end_threshold
+  when:
+    - mode == 'revert'
+    - battery_threshold_sysfs.stat.exists
+  changed_when: true

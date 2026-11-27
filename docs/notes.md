@@ -16,3 +16,4 @@
 4. **Rollback caveats:**
    - Package removals (`virtualbox-guest-additions`, `open-vm-tools`, `spice-vdagent`) are skipped on `revert`; reinstall them manually with `dnf` only if needed.
    - Reverting `wakeups` disables the systemd service and removes the script; ACPI wakeup flags reset cleanly on the next reboot.
+   - Reverting `battery-threshold` disables and removes `battery-threshold.service` and resets `/sys/class/power_supply/BAT0/charge_control_end_threshold` to `100` when the sysfs path exists.

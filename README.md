@@ -28,6 +28,9 @@ make apply
 # Apply only PipeWire dynamic outputs
 make apply TAG=pipewire
 
+# Apply only the battery charge threshold service
+make apply TAG=battery-threshold
+
 # Revert only ACPI wakeups
 make revert TAG=wakeups
 
@@ -46,7 +49,8 @@ make verify
 | Tag | Scope | Source Tweaks |
 | :--- | :--- | :--- |
 | `boot`, `grub` | System | `amdgpu.dcdebugmask=0x10`, `GRUB_TIMEOUT=0` |
-| `power`, `battery` | System | `powertop` + USB HID override, `snd_hda_intel` powersave, `pcie_aspm=force` + udev rule, VM guest package cleanup |
+| `power`, `battery` | System | `powertop` + USB HID override, `snd_hda_intel` powersave, `pcie_aspm=force` + udev rule, VM guest package cleanup, `battery-threshold.service` |
+| `battery-threshold` | System | `/etc/systemd/system/battery-threshold.service` (sets `BAT0` `charge_control_end_threshold` to `80`) |
 | `wakeups` | System | `/usr/local/bin/disable-usb-wakeup.sh` + `disable-usb-wakeup.service` |
 | `network` | System | `/etc/NetworkManager/conf.d/20-connectivity.conf` |
 | `updates` | System + GNOME | Disable `dnf5-makecache.timer`, mask `packagekit.service`, disable GNOME Software auto-downloads |

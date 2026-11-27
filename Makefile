@@ -21,11 +21,14 @@ verify:
 	@echo "=== PCIe ASPM policy ==="
 	@cat /sys/module/pcie_aspm/parameters/policy 2>/dev/null || true
 	@echo ""
+	@echo "=== Battery charge threshold ==="
+	@cat /sys/class/power_supply/BAT0/charge_control_end_threshold 2>/dev/null || true
+	@echo ""
 	@echo "=== ACPI wakeup (enabled) ==="
 	@grep enabled /proc/acpi/wakeup || true
 	@echo ""
 	@echo "=== Services ==="
-	@systemctl is-enabled powertop.service disable-usb-wakeup.service packagekit.service 2>/dev/null || true
+	@systemctl is-enabled powertop.service disable-usb-wakeup.service battery-threshold.service packagekit.service 2>/dev/null || true
 	@systemctl --user is-enabled localsearch-3.service pw-dynamic-outputs.service 2>/dev/null || true
 	@echo ""
 	@echo "=== GNOME settings ==="
