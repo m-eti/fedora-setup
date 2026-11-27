@@ -1,0 +1,34 @@
+---
+- name: Disable dnf makecache timers
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: false
+    state: stopped
+  loop:
+    - dnf5-makecache.timer
+    - dnf-makecache.timer
+  when: mode == 'apply'
+  failed_when: false
+
+- name: Re-enable dnf5 makecache timer on revert
+  ansible.builtin.systemd:
+    name: dnf5-makecache.timer
+    enabled: true
+    state: started
+  when: mode == 'revert'
+  failed_when: false
+
+- name: Stop and mask PackageKit service
+  ansible.builtin.systemd:
+    name: packagekit.service
+    masked: true
+    state: stopped
+  when: mode == 'apply'
+  failed_when: false
+
+- name: Unmask PackageKit service on revert
+  ansible.builtin.systemd:
+    name: packagekit.service
+    masked: false
+  when: mode == 'revert'
+  failed_when: false

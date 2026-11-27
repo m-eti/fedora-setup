@@ -1,0 +1,11 @@
+---
+- name: Manage xdg-open alias in ~/.bashrc
+  ansible.builtin.blockinfile:
+    path: "{{ lookup('env', 'HOME') }}/.bashrc"
+    marker: "# {mark} ANSIBLE MANAGED BLOCK: xdg-open alias"
+    block: |
+      alias open='xdg-open'
+    state: "{{ 'present' if mode == 'apply' else 'absent' }}"
+    create: true
+    backup: true
+    mode: "0644"

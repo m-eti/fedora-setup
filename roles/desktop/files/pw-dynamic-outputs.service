@@ -1,0 +1,12 @@
+[Unit]
+Description=Dynamic PipeWire Combined & Stereo Split Audio Outputs
+After=pipewire.service pipewire-pulse.service wireplumber.service
+PartOf=pipewire.service
+
+[Service]
+ExecStart=%h/.local/bin/pw-dynamic-outputs.sh
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,93 @@
+---
+- name: Install powertop package
+  ansible.builtin.dnf:
+    name: powertop
+    state: present
+  when: mode == 'apply'
+
+- name: Remove unused VM guest packages
+  ansible.builtin.dnf:
+    name:
+      - virtualbox-guest-additions
+      - open-vm-tools
+      - spice-vdagent
+    state: absent
+  when: mode == 'apply'
+
+- name: Ensure powertop systemd drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/system/powertop.service.d
+    state: directory
+    mode: "0755"
+  when: mode == 'apply'
+
+- name: Deploy powertop USB HID wakeup override
+  ansible.builtin.copy:
+    src: powertop-override.conf
+    dest: /etc/systemd/system/powertop.service.d/override.conf
+    mode: "0644"
+  when: mode == 'apply'
+  notify: Reload systemd daemon
+
+- name: Remove powertop USB HID wakeup override on revert
+  ansible.builtin.file:
+    path: /etc/systemd/system/powertop.service.d/override.conf
+    state: absent
+  when: mode == 'revert'
+  notify: Reload systemd daemon
+
+- name: Manage powertop.service state
+  ansible.builtin.systemd:
+    name: powertop.service
+    enabled: "{{ mode == 'apply' }}"
+    state: "{{ 'started' if mode == 'apply' else 'stopped' }}"
+    daemon_reload: true
+  failed_when: false
+
+- name: Deploy snd_hda_intel audio power save drop-in
+  ansible.builtin.copy:
+    src: audio_powersave.conf
+    dest: /etc/modprobe.d/audio_powersave.conf
+    mode: "0644"
+  when: mode == 'apply'
+
+- name: Remove snd_hda_intel audio power save drop-in on revert
+  ansible.builtin.file:
+    path: /etc/modprobe.d/audio_powersave.conf
+    state: absent
+  when: mode == 'revert'
+
+- name: Read default kernel arguments for PCIe ASPM
+  ansible.builtin.command: grubby --info=DEFAULT
+  register: grubby_aspm_info
+  changed_when: false
+  check_mode: false
+
+- name: Enable pcie_aspm=force kernel argument
+  ansible.builtin.command: grubby --update-kernel=ALL --args="pcie_aspm=force"
+  when:
+    - mode == 'apply'
+    - "'pcie_aspm=force' not in grubby_aspm_info.stdout"
+  changed_when: true
+
+- name: Remove pcie_aspm=force kernel argument on revert
+  ansible.builtin.command: grubby --update-kernel=ALL --remove-args="pcie_aspm=force"
+  when:
+    - mode == 'revert'
+    - "'pcie_aspm=force' in grubby_aspm_info.stdout"
+  changed_when: true
+
+- name: Deploy PCIe ASPM udev powersave rule
+  ansible.builtin.copy:
+    src: 99-powersave.rules
+    dest: /etc/udev/rules.d/99-powersave.rules
+    mode: "0644"
+  when: mode == 'apply'
+  notify: Reload udev rules
+
+- name: Remove PCIe ASPM udev powersave rule on revert
+  ansible.builtin.file:
+    path: /etc/udev/rules.d/99-powersave.rules
+    state: absent
+  when: mode == 'revert'
+  notify: Reload udev rules

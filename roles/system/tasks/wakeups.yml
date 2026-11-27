@@ -1,0 +1,41 @@
+---
+- name: Install ACPI wakeup inhibitor script
+  ansible.builtin.copy:
+    src: disable-usb-wakeup.sh
+    dest: /usr/local/bin/disable-usb-wakeup.sh
+    mode: "0755"
+  when: mode == 'apply'
+
+- name: Install disable-usb-wakeup.service unit
+  ansible.builtin.copy:
+    src: disable-usb-wakeup.service
+    dest: /etc/systemd/system/disable-usb-wakeup.service
+    mode: "0644"
+  when: mode == 'apply'
+  notify: Reload systemd daemon
+
+- name: Enable and start disable-usb-wakeup.service
+  ansible.builtin.systemd:
+    name: disable-usb-wakeup.service
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: mode == 'apply'
+
+- name: Disable and stop disable-usb-wakeup.service on revert
+  ansible.builtin.systemd:
+    name: disable-usb-wakeup.service
+    enabled: false
+    state: stopped
+  when: mode == 'revert'
+  failed_when: false
+
+- name: Remove disable-usb-wakeup.service and script on revert
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/systemd/system/disable-usb-wakeup.service
+    - /usr/local/bin/disable-usb-wakeup.sh
+  when: mode == 'revert'
+  notify: Reload systemd daemon

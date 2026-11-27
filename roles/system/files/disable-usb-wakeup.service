@@ -1,0 +1,11 @@
+[Unit]
+Description=Disable USB and Thunderbolt ACPI Wakeup Devices
+After=multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/disable-usb-wakeup.sh
+
+[Install]
+WantedBy=multi-user.target

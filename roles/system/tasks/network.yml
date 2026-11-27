@@ -1,0 +1,15 @@
+---
+- name: Deploy NetworkManager custom connectivity check drop-in
+  ansible.builtin.copy:
+    src: 20-connectivity.conf
+    dest: /etc/NetworkManager/conf.d/20-connectivity.conf
+    mode: "0644"
+  when: mode == 'apply'
+  notify: Restart NetworkManager
+
+- name: Remove NetworkManager custom connectivity check drop-in on revert
+  ansible.builtin.file:
+    path: /etc/NetworkManager/conf.d/20-connectivity.conf
+    state: absent
+  when: mode == 'revert'
+  notify: Restart NetworkManager

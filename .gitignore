@@ -1,0 +1,5 @@
+# Ansible retry and temporary files
+*.retry
+*.bak
+.DS_Store
+__pycache__/

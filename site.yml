@@ -1,0 +1,13 @@
+---
+- name: Configure Fedora Workstation optimizations
+  hosts: local
+  gather_facts: false
+  vars:
+    mode: apply
+  roles:
+    - role: system
+      become: true
+      tags: [system]
+    - role: desktop
+      become: false
+      tags: [desktop]

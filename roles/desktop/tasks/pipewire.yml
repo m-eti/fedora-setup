@@ -1,0 +1,71 @@
+---
+- name: Ensure PipeWire dynamic outputs directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ lookup('env', 'HOME') }}/.local/bin"
+    - "{{ lookup('env', 'HOME') }}/.config/pipewire/dynamic"
+    - "{{ lookup('env', 'HOME') }}/.config/systemd/user"
+  when: mode == 'apply'
+
+- name: Deploy PipeWire dynamic outputs script
+  ansible.builtin.copy:
+    src: pw-dynamic-outputs.sh
+    dest: "{{ lookup('env', 'HOME') }}/.local/bin/pw-dynamic-outputs.sh"
+    mode: "0755"
+    backup: true
+  when: mode == 'apply'
+  notify: Restart pw-dynamic-outputs
+
+- name: Deploy PipeWire dynamic virtual sink configs
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ lookup('env', 'HOME') }}/.config/pipewire/dynamic/{{ item }}"
+    mode: "0644"
+    backup: true
+  loop:
+    - all-outputs.conf
+    - stereo-split.conf
+  when: mode == 'apply'
+  notify: Restart pw-dynamic-outputs
+
+- name: Deploy pw-dynamic-outputs.service user unit
+  ansible.builtin.copy:
+    src: pw-dynamic-outputs.service
+    dest: "{{ lookup('env', 'HOME') }}/.config/systemd/user/pw-dynamic-outputs.service"
+    mode: "0644"
+    backup: true
+  when: mode == 'apply'
+  notify: Restart pw-dynamic-outputs
+
+- name: Enable and start pw-dynamic-outputs.service
+  ansible.builtin.systemd:
+    name: pw-dynamic-outputs.service
+    scope: user
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: mode == 'apply'
+
+- name: Stop and disable pw-dynamic-outputs.service on revert
+  ansible.builtin.systemd:
+    name: pw-dynamic-outputs.service
+    scope: user
+    enabled: false
+    state: stopped
+  when: mode == 'revert'
+  failed_when: false
+
+- name: Remove PipeWire dynamic outputs script, configs, and user unit on revert
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ lookup('env', 'HOME') }}/.config/systemd/user/pw-dynamic-outputs.service"
+    - "{{ lookup('env', 'HOME') }}/.config/pipewire/dynamic/all-outputs.conf"
+    - "{{ lookup('env', 'HOME') }}/.config/pipewire/dynamic/stereo-split.conf"
+    - "{{ lookup('env', 'HOME') }}/.local/bin/pw-dynamic-outputs.sh"
+  when: mode == 'revert'
+  notify: Reload user systemd daemon

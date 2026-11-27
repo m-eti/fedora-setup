@@ -1,0 +1,66 @@
+---
+- name: Apply GNOME dconf settings
+  community.general.dconf:
+    key: "{{ item.key }}"
+    value: "{{ item.value }}"
+    state: present
+  loop:
+    # Alt+Tab switches windows instead of applications
+    - key: /org/gnome/desktop/wm/keybindings/switch-windows
+      value: "['<Alt>Tab']"
+    - key: /org/gnome/desktop/wm/keybindings/switch-windows-backward
+      value: "['<Shift><Alt>Tab']"
+    - key: /org/gnome/desktop/wm/keybindings/switch-applications
+      value: "@as []"
+    - key: /org/gnome/desktop/wm/keybindings/switch-applications-backward
+      value: "@as []"
+    # Custom keyboard shortcuts
+    - key: /org/gnome/shell/keybindings/show-screenshot-ui
+      value: "['Print', '<Shift><Super>S']"
+    - key: /org/gnome/settings-daemon/plugins/media-keys/play
+      value: "['Launch1', 'Pause']"
+    # GTK4 file chooser sorting
+    - key: /org/gtk/gtk4/settings/file-chooser/sort-directories-first
+      value: "true"
+    # Disable GNOME Software automatic downloads and search provider
+    - key: /org/gnome/software/download-updates
+      value: "false"
+    - key: /org/gnome/software/download-updates-notify
+      value: "false"
+    - key: /org/gnome/desktop/search-providers/disabled
+      value: "['org.gnome.Software.desktop', 'org.gnome.seahorse.Application.desktop', 'org.mozilla.firefox.desktop', 'org.gnome.Calendar.desktop', 'org.gnome.Boxes.desktop', 'org.gnome.Nautilus.desktop']"
+  when: mode == 'apply'
+
+- name: Reset GNOME dconf settings to defaults on revert
+  community.general.dconf:
+    key: "{{ item }}"
+    state: absent
+  loop:
+    - /org/gnome/desktop/wm/keybindings/switch-windows
+    - /org/gnome/desktop/wm/keybindings/switch-windows-backward
+    - /org/gnome/desktop/wm/keybindings/switch-applications
+    - /org/gnome/desktop/wm/keybindings/switch-applications-backward
+    - /org/gnome/shell/keybindings/show-screenshot-ui
+    - /org/gnome/settings-daemon/plugins/media-keys/play
+    - /org/gtk/gtk4/settings/file-chooser/sort-directories-first
+    - /org/gnome/software/download-updates
+    - /org/gnome/software/download-updates-notify
+    - /org/gnome/desktop/search-providers/disabled
+  when: mode == 'revert'
+
+- name: Mask localsearch-3.service user indexer
+  ansible.builtin.systemd:
+    name: localsearch-3.service
+    scope: user
+    masked: true
+    state: stopped
+  when: mode == 'apply'
+  failed_when: false
+
+- name: Unmask localsearch-3.service user indexer on revert
+  ansible.builtin.systemd:
+    name: localsearch-3.service
+    scope: user
+    masked: false
+  when: mode == 'revert'
+  failed_when: false

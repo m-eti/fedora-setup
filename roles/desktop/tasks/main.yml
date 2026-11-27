@@ -1,0 +1,12 @@
+---
+- name: Configure GNOME desktop, shortcuts, and background services
+  ansible.builtin.import_tasks: gnome.yml
+  tags: [gnome, shortcuts, alt-tab, updates, battery]
+
+- name: Configure PipeWire dynamic outputs
+  ansible.builtin.import_tasks: pipewire.yml
+  tags: [pipewire, audio]
+
+- name: Configure shell aliases
+  ansible.builtin.import_tasks: shell.yml
+  tags: [shell, xdg]

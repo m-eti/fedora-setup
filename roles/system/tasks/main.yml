@@ -1,0 +1,20 @@
+---
+- name: Configure boot parameters and GRUB
+  ansible.builtin.import_tasks: boot_grub.yml
+  tags: [boot, grub]
+
+- name: Configure battery and power optimizations
+  ansible.builtin.import_tasks: power.yml
+  tags: [power, battery]
+
+- name: Configure ACPI wakeup inhibitor
+  ansible.builtin.import_tasks: wakeups.yml
+  tags: [wakeups, power, battery]
+
+- name: Configure NetworkManager connectivity check
+  ansible.builtin.import_tasks: network.yml
+  tags: [network, connectivity]
+
+- name: Configure system auto-update timers and PackageKit
+  ansible.builtin.import_tasks: updates.yml
+  tags: [updates]

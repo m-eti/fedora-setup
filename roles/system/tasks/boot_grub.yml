@@ -1,0 +1,28 @@
+---
+- name: Read default kernel boot arguments
+  ansible.builtin.command: grubby --info=DEFAULT
+  register: grubby_default_info
+  changed_when: false
+  check_mode: false
+
+- name: Apply amdgpu.dcdebugmask=0x10 kernel argument
+  ansible.builtin.command: grubby --update-kernel=ALL --args="amdgpu.dcdebugmask=0x10"
+  when:
+    - mode == 'apply'
+    - "'amdgpu.dcdebugmask=0x10' not in grubby_default_info.stdout"
+  changed_when: true
+
+- name: Remove amdgpu.dcdebugmask=0x10 kernel argument on revert
+  ansible.builtin.command: grubby --update-kernel=ALL --remove-args="amdgpu.dcdebugmask=0x10"
+  when:
+    - mode == 'revert'
+    - "'amdgpu.dcdebugmask=0x10' in grubby_default_info.stdout"
+  changed_when: true
+
+- name: Set GRUB_TIMEOUT in /etc/default/grub
+  ansible.builtin.lineinfile:
+    path: /etc/default/grub
+    regexp: '^GRUB_TIMEOUT='
+    line: "GRUB_TIMEOUT={{ '0' if mode == 'apply' else '5' }}"
+    backup: true
+  notify: Regenerate GRUB config
